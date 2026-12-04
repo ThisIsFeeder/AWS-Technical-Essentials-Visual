@@ -6,7 +6,7 @@ for (const lang of ['en', 'km']) {
     test('all 7 modules, 37 lessons (first + last steps), transitions, and label/UI checks', async ({ page }) => {
       test.setTimeout(480_000);   // walks the whole course: ~1.3 min alone, but can pass 180 s with 8 parallel workers
       await hermetic(page);
-      await page.addInitScript(l => { try { localStorage.setItem('k8s-lang', l); } catch {} }, lang);
+      await page.addInitScript(l => { try { localStorage.setItem('aws-lang', l); } catch {} }, lang);
       const errors = [];
       const failed = [];
       page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -72,7 +72,7 @@ for (const lang of ['en', 'km']) {
       await expect(page.locator('#nextL')).not.toHaveText(await page.evaluate(() => TX().ui.end));
       await page.locator('#next').click();
       await expect(page).toHaveURL(/#quiz\/final$/);
-      await page.evaluate(() => localStorage.setItem('k8s-done', JSON.stringify(['kc-final'])));
+      await page.evaluate(() => localStorage.setItem('aws-done', JSON.stringify(['kc-final'])));
       await page.reload();
       await page.waitForFunction(() => window.__dbg);
       await go(page, `${lastLes.id}-${lastLes.steps}`);
@@ -85,7 +85,7 @@ for (const lang of ['en', 'km']) {
     test('all 7 module knowledge checks and Final Assessment Quiz open cleanly', async ({ page }) => {
       test.setTimeout(480_000);   // walks the whole course: ~1.3 min alone, but can pass 180 s with 8 parallel workers
       await hermetic(page);
-      await page.addInitScript(l => { try { localStorage.setItem('k8s-lang', l); } catch {} }, lang);
+      await page.addInitScript(l => { try { localStorage.setItem('aws-lang', l); } catch {} }, lang);
       const errors = [];
       page.on('pageerror', e => errors.push('pageerror: ' + e.message));
       page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

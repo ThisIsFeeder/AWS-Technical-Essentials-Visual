@@ -17,7 +17,7 @@ export async function hermetic(page) {
 }
 export async function open(page, hash = 'intro-1', lang = 'en') {
   await hermetic(page);
-  await page.addInitScript(l => { try { localStorage.setItem('k8s-lang', l); } catch {} }, lang);
+  await page.addInitScript(l => { try { localStorage.setItem('aws-lang', l); } catch {} }, lang);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });

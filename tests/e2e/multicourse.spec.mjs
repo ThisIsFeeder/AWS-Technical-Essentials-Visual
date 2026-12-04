@@ -9,7 +9,7 @@ async function boot(page, lang, hash = 'whatisaws-1') {
   await page.addInitScript(l => {
     try {
       if (!sessionStorage.getItem('seeded')) {
-        localStorage.setItem('k8s-lang', l);
+        localStorage.setItem('aws-lang', l);
         sessionStorage.setItem('seeded', '1');
       }
     } catch {}
@@ -60,11 +60,11 @@ for (const lang of ['en', 'km']) {
       expect(bad).toEqual([]);
     });
 
-    test('seeded k8s-done keeps Essentials counts correct and leaves the solutions count unaffected', async ({ page }) => {
+    test('seeded aws-done keeps Essentials counts correct and leaves the solutions count unaffected', async ({ page }) => {
       await page.addInitScript(() => {
         try {
           if (!sessionStorage.getItem('seededDone')) {
-            localStorage.setItem('k8s-done', JSON.stringify(['whatisaws', 'kc-m1']));
+            localStorage.setItem('aws-done', JSON.stringify(['whatisaws', 'kc-m1']));
             sessionStorage.setItem('seededDone', '1');
           }
         } catch {}

@@ -3,7 +3,7 @@ import { hermetic } from './helpers.mjs';
 
 async function boot(page, lang, hash = 'quiz/m1') {
   await hermetic(page);
-  await page.addInitScript(l => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('k8s-lang', l); sessionStorage.setItem('seeded', '1'); } } catch {} }, lang);
+  await page.addInitScript(l => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('aws-lang', l); sessionStorage.setItem('seeded', '1'); } } catch {} }, lang);
   const bad = [];
   page.on('pageerror', e => bad.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') bad.push('console: ' + m.text()); });
@@ -69,8 +69,8 @@ for (const lang of ['en', 'km']) {
       await expect(page.locator('#qzv .qzrev li')).toHaveCount(5);
       await expect(entry).toHaveClass(/done/);
       await expect(page.locator('#side .progc .ph span')).toHaveText(`1 / ${tot}`);
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('k8s-done')))).toContain('kc-m1');
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('k8s-quiz-best')).m1)).toBe(100);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aws-done')))).toContain('kc-m1');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aws-quiz-best')).m1)).toBe(100);
       await page.reload();
       await page.waitForFunction(() => window.__dbg);
       await expect(page.locator('#side .kcb[data-q="m1"]')).toHaveClass(/done/);
@@ -84,7 +84,7 @@ for (const lang of ['en', 'km']) {
       await expect(page.locator('#qzv .qzscore')).toContainText('60');
       await expect(page.locator('#qzv .qzres .qzv.bad')).toBeVisible();
       await expect(page.locator('#side .kcb[data-q="m1"]')).not.toHaveClass(/done/);
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('k8s-done') || '[]'))).not.toContain('kc-m1');
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aws-done') || '[]'))).not.toContain('kc-m1');
       await page.locator('#qzRetry').click();
       await expect(page.locator('#qzv .qzo')).toBeVisible();
       await expect(page.locator('#qzv')).toHaveAttribute('data-i', '0');
@@ -94,7 +94,7 @@ for (const lang of ['en', 'km']) {
       // a later worse attempt keeps the best score and the done mark
       await page.locator('#qzRetry').click();
       await finish(page, [false, false, false, false, false]);
-      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('k8s-quiz-best')).m1)).toBe(80);
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aws-quiz-best')).m1)).toBe(80);
       await expect(page.locator('#side .kcb[data-q="m1"]')).toHaveClass(/done/);
       expect(bad).toEqual([]);
     });

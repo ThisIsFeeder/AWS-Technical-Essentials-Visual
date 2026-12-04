@@ -4,7 +4,7 @@ import { hermetic, go } from './helpers.mjs';
 for (const lang of ['en', 'km']) {
   test(`boots in ${lang} with no errors, four tabs, every module folder, navigable steps`, async ({ page }) => {
     await hermetic(page);
-    await page.addInitScript(l => { try { localStorage.setItem('k8s-lang', l); } catch {} }, lang);
+    await page.addInitScript(l => { try { localStorage.setItem('aws-lang', l); } catch {} }, lang);
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

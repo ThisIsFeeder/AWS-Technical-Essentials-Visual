@@ -50,7 +50,7 @@ try {
   for (const lang of langsArg.split(',')) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
     const page = await ctx.newPage();
-    await page.addInitScript(l => { try { localStorage.setItem('k8s-lang', l); } catch {} }, lang);
+    await page.addInitScript(l => { try { localStorage.setItem('aws-lang', l); } catch {} }, lang);
     for (const id of ids) {
       const errors = [];
       const audits = [];

@@ -15,7 +15,7 @@ batch is next. Everything else you need is in the repo; do not rely on memory of
 - **Multi-course registry: `data/courses.js`** (`window.COURSES`, `COURSE_LIST`): each course names its tab, title key,
   module-names key in `i18n` (`mods` / `mods2`), and its order globals in `data/scenes.js`
   (`LESSON_ORDER` + `QUIZ_ORDER`; `LESSON_ORDER_SOLUTIONS` + `QUIZ_ORDER_SOLUTIONS`). A lesson's `mod` index is per course.
-  A new lesson or quiz is appended to the right order array; progress (`k8s-done`) counts only the active course's ids.
+  A new lesson or quiz is appended to the right order array; progress (`aws-done`) counts only the active course's ids.
 - Ids: Essentials quizzes `m1`–`m7`, `final`; Creating Cloud Solutions quizzes `s1`–`s4`. Lessons: lowercase letters only.
 - At the last step of a course, Next opens its final knowledge check until passed, then reads "Course complete".
 - Tests: `tests/e2e/tabs.spec.mjs` (tabs, header fit, per-course counts), `multicourse.spec.mjs`, `tests/unit/parity.test.mjs`
@@ -104,3 +104,6 @@ open and LOOK at the screenshots** (overlaps, tiny labels, cut-off text, tab nam
 - After every merge run the unit suite and the registry test before the browser suite; label keys must stay unique and
   identical in both languages (a duplicate key silently overrides).
 - Use a worktree per batch, rebase on the integration branch before merging, and never edit signing settings.
+
+## Cache busting
+Static CSS/JS tags in `index.html` and the dynamic loader in `js/boot.js` carry a build tag (`?v=20261204a`, `BUILD`). When you change any CSS, JS, data or i18n file, change the tag in both places so browsers do not serve stale copies.

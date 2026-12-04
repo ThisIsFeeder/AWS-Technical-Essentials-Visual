@@ -8,7 +8,7 @@
    loaded on demand the first time a check is opened. Option order is shuffled on every attempt by index mapping:
    perm[shownPosition] = original option index, and the answer is always compared by original index. */
 (function () {
-  const PASS = 80, BEST = 'k8s-quiz-best';
+  const PASS = 80, BEST = 'aws-quiz-best';
   const core = {
     PASS,
     /** Fisher–Yates permutation of 0..n-1: perm[shown position] = original option index. */

@@ -112,3 +112,15 @@ html[data-k8s=dark] .igfoot .ig-l{display:none}html[data-k8s=dark] .igfoot .ig-d
 .qzo button.ok:hover{border-color:var(--green3)}.qzo button.bad:hover{border-color:var(--redink)}
 .qzo button[aria-disabled="true"]:hover{border-color:var(--line2)}.qzo button.ok[aria-disabled="true"]:hover{border-color:var(--green3)}.qzo button.bad[aria-disabled="true"]:hover{border-color:var(--redink)}
 a.logo{text-decoration:none;color:inherit;cursor:pointer}a.logo:focus-visible{outline:3px solid var(--k8s);outline-offset:3px;border-radius:6px}
+
+/* Sticky footer: on short pages the footer sits at the bottom of the window instead of floating mid-screen. */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body>.app{width:100%;flex:1 0 auto}
+body>.igfoot{margin-top:auto;flex:none}
+/* Dark mode: the header title is plain white (the gradient text is hard to read on the dark bar). */
+html[data-k8s=dark] .logo span,html[data-k8s=dark] .logo mark{color:#fff;-webkit-text-fill-color:#fff;background:none}
+@media (prefers-color-scheme:dark){html:not([data-k8s=light]) .logo span,html:not([data-k8s=light]) .logo mark{color:#fff;-webkit-text-fill-color:#fff;background:none}}
+
+/* Dark mode: header and footer text is white. */
+html[data-k8s=dark] .credit__text b span,html[data-k8s=dark] .credit__text small,html[data-k8s=dark] .igfoot,html[data-k8s=dark] .igfoot b,html[data-k8s=dark] .igfoot a,html[data-k8s=dark] .igfoot .svc,html[data-k8s=dark] .igfoot .lic{color:#fff}
+@media (prefers-color-scheme:dark){html:not([data-k8s=light]) .credit__text b span,html:not([data-k8s=light]) .credit__text small,html:not([data-k8s=light]) .igfoot,html:not([data-k8s=light]) .igfoot b,html:not([data-k8s=light]) .igfoot a,html:not([data-k8s=light]) .igfoot .svc,html:not([data-k8s=light]) .igfoot .lic{color:#fff}}

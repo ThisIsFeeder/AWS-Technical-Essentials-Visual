@@ -55,7 +55,7 @@ explanation ≥ 40 chars, `ref` = an official https link, EN + KM; questions are
 1. Run the contract tests first (baseline), then after the change: `node --test "tests/unit/*.test.mjs"`.
 2. Visual check with Playwright on system Chrome (`PW_CHANNEL=chrome`), throwaway scripts in the scratchpad,
    not in the repo: serve the folder (`python3 -m http.server <port>`), open each new step in EN and KM
-   (`localStorage['k8s-lang']`), no console/page errors, no `undefined`, and LOOK at screenshots (read the PNGs):
+   (`localStorage['aws-lang']`), no console/page errors, no `undefined`, and LOOK at screenshots (read the PNGs):
    every step in EN, a sample in KM and dark mode; fix overlaps, cut-off or tiny labels, overflowing tab names.
 3. Commit locally with the two trailer lines the controller gives; `git add` specific paths only; never add
    `.superpowers/`, `node_modules/`. If signing fails, stop and report — never disable signing.

@@ -9,8 +9,8 @@ async function boot(page, lang, hash = 'whatisaws-1', seed) {
   await page.addInitScript(([l, d]) => {
     try {
       if (!sessionStorage.getItem('seeded')) {
-        localStorage.setItem('k8s-lang', l);
-        if (d) localStorage.setItem('k8s-done', JSON.stringify(d));
+        localStorage.setItem('aws-lang', l);
+        if (d) localStorage.setItem('aws-done', JSON.stringify(d));
         sessionStorage.setItem('seeded', '1');
       }
     } catch {}

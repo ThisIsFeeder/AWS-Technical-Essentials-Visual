@@ -3,7 +3,7 @@
    Classic script (not a module): top-level declarations are shared across the js/*.js files,
    which must be loaded in this order: geometry → content → renderer → ui. */
 /* ---------- language + content ---------- */
-let LANG=window.K8S_LANG||(()=>{try{const v=localStorage.getItem('k8s-lang');if(v==='en'||v==='km')return v}catch(e){}return (navigator.language||'en').toLowerCase().startsWith('km')?'km':'en'})();
+let LANG=window.K8S_LANG||(()=>{try{const v=localStorage.getItem('aws-lang');if(v==='en'||v==='km')return v}catch(e){}return (navigator.language||'en').toLowerCase().startsWith('km')?'km':'en'})();
 const TX=()=>window.TXT[LANG],tl=k=>(TX().lbl[k]??k),U_=k=>TX().ui[k];
 const S=window.buildScenes({node,nodes,pod,blk,cp,users,kub,SV,ING,at,tl});
 let COURSE=(window.COURSES&&window.COURSES.essentials)||{id:'essentials',tab:'learn',titleKey:'courseEss',modsKey:'mods',lessonsKey:'LESSON_ORDER',quizzesKey:'QUIZ_ORDER'};

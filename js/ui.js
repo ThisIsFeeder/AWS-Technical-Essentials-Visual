@@ -3,11 +3,11 @@
    Classic script (not a module): top-level declarations are shared across the js/*.js files,
    which must be loaded in this order: geometry → content → renderer → ui. */
 /* ---------- UI ---------- */
-/** Collapses/shows the side menu on wide screens (≥ 1280 px); the choice is saved (k8s-side).
+/** Collapses/shows the side menu on wide screens (≥ 1280 px); the choice is saved (aws-side).
     Close: arrow handle on the menu's right edge (#sideH). Open: ☰ button at the top (#menu). */
 const WIDE=()=>matchMedia('(min-width:1280px)').matches;
 function sideLabels(){const col=document.body.classList.contains('sidecol'),h=$('#sideH'),m=$('#menu'),o=$('#railOpen');if(o)o.setAttribute('aria-expanded',String(!col));if(h){h.setAttribute('aria-expanded',String(!col));h.setAttribute('aria-label',U_('sideHide'));h.title=U_('sideHide')+' ( [ )'}if(m&&WIDE()){m.setAttribute('aria-expanded',String(!col));m.setAttribute('aria-label',U_('sideShow'));m.title=U_('sideShow')+' ( [ )'}}
-function toggleSide(){closeFly();const col=document.body.classList.toggle('sidecol');try{localStorage.setItem('k8s-side',col?'0':'1')}catch(e){}sideLabels();(col?$('#railOpen'):$('#sideH'))?.focus({preventScroll:true})}
+function toggleSide(){closeFly();const col=document.body.classList.toggle('sidecol');try{localStorage.setItem('aws-side',col?'0':'1')}catch(e){}sideLabels();(col?$('#railOpen'):$('#sideH'))?.focus({preventScroll:true})}
 const side=$('#side');
 $('#sideH').addEventListener('click',toggleSide);
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('.rb');if(!b)return;if(b.id==='railOpen'){toggleSide();return}if(b.dataset.q){closeFly();location.hash='quiz/'+b.dataset.q;return}const mi=+b.dataset.m;$('#fly').toggleAttribute('data-instant',e.detail===0);FLY===mi?closeFly(true):openFly(mi)});
@@ -16,13 +16,13 @@ $('#fly').addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowU
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FLY>=0){e.stopPropagation();closeFly(true)}},true);
 document.addEventListener('pointerdown',e=>{if(FLY>=0&&!e.target.closest('#fly,#rail'))closeFly()});
 addEventListener('resize',()=>{if(FLY>=0)closeFly()});
-let DONE=new Set();try{DONE=new Set(JSON.parse(localStorage.getItem('k8s-done')||'[]'))}catch(e){}
+let DONE=new Set();try{DONE=new Set(JSON.parse(localStorage.getItem('aws-done')||'[]'))}catch(e){}
 const OPEN_MODS={},LAST_LES={};
 const getOpenMods=()=>OPEN_MODS[COURSE.id]||(OPEN_MODS[COURSE.id]=new Set());
 /* Knowledge checks (js/quiz.js): ids in active course's QUIZ_ORDER*, module = number-1; done (score >= 80%) is stored in the same set as lessons, as 'kc-<id>'. */
 const QIDS=()=>CQIDS(),QK=id=>QuizCore.doneKey(id),QMOD=id=>QuizCore.moduleOf(id),kcName=id=>id==='final'?U_('finalTitle'):U_('kcTitle').replace('{n}',QMOD(id)+1);
 const totalN=()=>L.length+QIDS().length,doneN=()=>L.filter(l=>DONE.has(l.id)).length+QIDS().filter(id=>DONE.has(QK(id))).length;
-function markDone(k){if(DONE.has(k))return;DONE.add(k);try{localStorage.setItem('k8s-done',JSON.stringify([...DONE]))}catch(e){}buildSide()}
+function markDone(k){if(DONE.has(k))return;DONE.add(k);try{localStorage.setItem('aws-done',JSON.stringify([...DONE]))}catch(e){}buildSide()}
 let QCUR=null; // id of the knowledge check on screen (VIEW==='quiz'), else null
 const KCI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H16M14.5 15.5H16"/></svg>';
 const kcBtn=(id,role)=>{const on=QCUR===id,dn=DONE.has(QK(id));return`<button type="button" ${role?'role="menuitem" ':''}class="kcb ${on?'on':''} ${dn?'done':''}" data-q="${id}" ${on?'aria-current="page"':''}>${dn?DOCK:KCI}<span>${esc(kcName(id))}</span></button>`};
@@ -86,7 +86,7 @@ function openMock(){PEND=null;cur=null;if(window.COURSES&&setCourse(window.COURS
 function openCerts(){PEND=null;cur=null;if(window.COURSES&&setCourse(window.COURSES.essentials))closeFly();setView('certs');buildSide();$('#prog').textContent=U_('cpTitle');document.title=`${U_('cpTitle')} · ${U_('courseEss')}`;applyUI();window.scrollTo({top:0});CERTS.open()}
 function openQuiz(id){PEND=null;cur=null;setView('quiz');QCUR=id;buildSide();$('#prog').textContent=kcName(id);document.title=`${kcName(id)} · ${U_(COURSE.titleKey||'courseEss')}`;applyUI();window.scrollTo({top:0});QUIZ.open(id)}
 function show(){PEND=null;const hv=location.hash.slice(1),qm=/^quiz\/([a-z][a-z0-9]*)$/.exec(hv);if(qm){const qc=courseForQuiz(qm[1]);if(qc){if(setCourse(qc))closeFly();openQuiz(qm[1]);return}}if(hv==='mock'){openMock();return}if(hv==='certs'){openCerts();return}if(hv==='cloud'&&window.COURSES&&window.COURSES.solutions){if(setCourse(window.COURSES.solutions))closeFly();cur=null;const target=LAST_LES.solutions||`${CLESSONS()[0]||'sdrequirements'}-1`;history.replaceState(null,'','#'+target)}else{const lm=/^([a-z][a-z0-9]*)-(\d+)$/.exec(hv);if(lm){const lc=courseForLesson(lm[1]);if(lc&&setCourse(lc)){closeFly();cur=null}}}setView('learn');$('#svw')._u=0;const[li,si]=parse(),les=L[li],st=les.steps[si],fresh=!cur||cur[0]!==li;cur=[li,si];LAST_LES[COURSE.id]=`${les.id}-${si+1}`;if(COURSE.id==='essentials'&&/^[a-z][a-z0-9]*-\d+$/.test(location.hash.slice(1)))window._lastLesson=LAST_LES[COURSE.id];
- if(si===les.steps.length-1&&!DONE.has(les.id)){DONE.add(les.id);try{localStorage.setItem('k8s-done',JSON.stringify([...DONE]))}catch(e){}}buildSide();
+ if(si===les.steps.length-1&&!DONE.has(les.id)){DONE.add(les.id);try{localStorage.setItem('aws-done',JSON.stringify([...DONE]))}catch(e){}}buildSide();
  $('#prog').textContent=`${U_('lesson')} ${li+1} ${U_('of')} ${L.length}`;
  const inMod=L.filter(l=>l.mod===les.mod),pos=inMod.indexOf(les)+1;
  $('#crumb').innerHTML=`0${les.mod+1}. ${esc(CMODS()[les.mod])} <span style="margin:0 6px">/</span> <b>${U_('lesson')} ${pos} ${U_('of')} ${inMod.length}</b>`;
@@ -130,7 +130,7 @@ const ro=new ResizeObserver(()=>{if(lastScene)setVB(camFor(lastScene.sc));const 
 function applyUI(){document.documentElement.lang=LANG==='km'?'km':'en';document.querySelectorAll('[data-t]').forEach(n=>{n.textContent=U_(n.dataset.t)});document.querySelectorAll('[data-ta]').forEach(n=>{n.setAttribute('aria-label',U_(n.dataset.ta));n.title=U_(n.dataset.ta)});document.querySelectorAll('[data-tp]').forEach(n=>{n.placeholder=U_(n.dataset.tp)});
  $('#pauseL').textContent=U_(paused?'resume':'pause');$('#pause').setAttribute('aria-label',U_(paused?'resume':'pause'));$('#langB b').textContent=LANG.toUpperCase();
  document.querySelectorAll('#langM button').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===LANG));if(typeof motionUI==='function')motionUI()}
-function setLang(l){if(l===LANG)return;try{localStorage.setItem('k8s-lang',l)}catch(e){}window.K8S_loadLang(l,()=>{if(!window.TXT[l]||!window.TXT[l].les)return;LANG=l;buildL();cur=null;show()})}
+function setLang(l){if(l===LANG)return;try{localStorage.setItem('aws-lang',l)}catch(e){}window.K8S_loadLang(l,()=>{if(!window.TXT[l]||!window.TXT[l].les)return;LANG=l;buildL();cur=null;show()})}
 buildTabs();
 $('#logoLink').addEventListener('click',e=>{e.preventDefault();TABS[0].go()});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button'),t=b&&TABS.find(x=>x.v===b.dataset.v);if(t)t.go()});
@@ -150,8 +150,8 @@ const MOON='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',SUN='M12 4V2M12 22v-2M
 const isDark=()=>{const t=document.documentElement.dataset.k8s;if(t)return t==='dark';const m=getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);if(!m)return false;const[r,g,b]=m.map(Number);return (r*.299+g*.587+b*.114)<128};
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>syncTheme());new MutationObserver(()=>syncTheme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style','class']});
 const syncTheme=()=>{$('#themeI').setAttribute('d',isDark()?SUN:MOON);$('#theme').dataset.ta=isDark()?'themeLight':'themeDark';applyUI()};
-try{const t=localStorage.getItem('k8s-theme');if(t)document.documentElement.dataset.k8s=t}catch(e){}
-$('#theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.k8s=t;try{localStorage.setItem('k8s-theme',t)}catch(e){}syncTheme()});
+try{const t=localStorage.getItem('aws-theme');if(t)document.documentElement.dataset.k8s=t}catch(e){}
+$('#theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.k8s=t;try{localStorage.setItem('aws-theme',t)}catch(e){}syncTheme()});
 window.__dbg={L:()=>L,S,tl,course:()=>COURSE.id};window.__audit=()=>{if(!lastScene)return[];const{sc,by}=lastScene,out=[],bl=sc.e.filter(e=>e.t==='block');
  const hex=e=>{const[x,y]=P(e.x,e.y),a=e.s*UX,b=e.s*UY,Y=y-(e.z||0),H=e.h;return[[x,Y-b-H],[x+a,Y-H],[x+a,Y],[x,Y+b],[x-a,Y],[x-a,Y-H]]};
  const inside=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))c=!c}return c};

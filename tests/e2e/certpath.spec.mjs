@@ -5,7 +5,7 @@ import { hermetic } from './helpers.mjs';
 
 async function boot(page, lang, hash = 'certs') {
   await hermetic(page);
-  await page.addInitScript(l => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('k8s-lang', l); sessionStorage.setItem('seeded', '1'); } } catch {} }, lang);
+  await page.addInitScript(l => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('aws-lang', l); sessionStorage.setItem('seeded', '1'); } } catch {} }, lang);
   const bad = [];
   page.on('pageerror', e => bad.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') bad.push('console: ' + m.text()); });
