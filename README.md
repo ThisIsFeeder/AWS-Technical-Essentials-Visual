@@ -61,6 +61,10 @@ PW_CHANNEL=chrome /usr/local/opt/node@22/bin/node node_modules/.bin/playwright t
 /usr/local/opt/node@22/bin/node tools/visual-check.mjs auto <lessonId[,id2]> <outDir> en,km light   # screenshot every step
 ```
 
+## Author
+
+**Sovannareach** — [LinkedIn](https://www.linkedin.com/in/sovannareach-darom-55b276188/) · See [`AUTHORS.md`](AUTHORS.md).
+
 ## Licence
 
 © 2026 Sovannareach. All rights reserved. Third-party notices: [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
