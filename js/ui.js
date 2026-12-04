@@ -1,0 +1,191 @@
+/* AWS Technical Essentials — js/ui.js
+   UI: navigation, steps, search, progress, theme, language and startup.
+   Classic script (not a module): top-level declarations are shared across the js/*.js files,
+   which must be loaded in this order: geometry → content → renderer → ui. */
+/* ---------- UI ---------- */
+/** Collapses/shows the side menu on wide screens (≥ 1280 px); the choice is saved (k8s-side).
+    Close: arrow handle on the menu's right edge (#sideH). Open: ☰ button at the top (#menu). */
+const WIDE=()=>matchMedia('(min-width:1280px)').matches;
+function sideLabels(){const col=document.body.classList.contains('sidecol'),h=$('#sideH'),m=$('#menu'),o=$('#railOpen');if(o)o.setAttribute('aria-expanded',String(!col));if(h){h.setAttribute('aria-expanded',String(!col));h.setAttribute('aria-label',U_('sideHide'));h.title=U_('sideHide')+' ( [ )'}if(m&&WIDE()){m.setAttribute('aria-expanded',String(!col));m.setAttribute('aria-label',U_('sideShow'));m.title=U_('sideShow')+' ( [ )'}}
+function toggleSide(){closeFly();const col=document.body.classList.toggle('sidecol');try{localStorage.setItem('k8s-side',col?'0':'1')}catch(e){}sideLabels();(col?$('#railOpen'):$('#sideH'))?.focus({preventScroll:true})}
+const side=$('#side');
+$('#sideH').addEventListener('click',toggleSide);
+$('#rail').addEventListener('click',e=>{const b=e.target.closest('.rb');if(!b)return;if(b.id==='railOpen'){toggleSide();return}if(b.dataset.q){closeFly();location.hash='quiz/'+b.dataset.q;return}const mi=+b.dataset.m;$('#fly').toggleAttribute('data-instant',e.detail===0);FLY===mi?closeFly(true):openFly(mi)});
+$('#fly').addEventListener('click',e=>{const kq=e.target.closest('.kcb');if(kq){closeFly();location.hash='quiz/'+kq.dataset.q;return}const b=e.target.closest('.les');if(b){closeFly();go(+b.dataset.i,0);return}const a=e.target.closest('[data-full]');if(a){const mi=+a.dataset.full;getOpenMods().add(mi);toggleSide();buildSide()}});
+$('#fly').addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();e.stopPropagation();const it=[...$('#fly').querySelectorAll('.les,.kcb')],k=it.indexOf(document.activeElement);it[(k+(e.key==='ArrowDown'?1:-1)+it.length)%it.length].focus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FLY>=0){e.stopPropagation();closeFly(true)}},true);
+document.addEventListener('pointerdown',e=>{if(FLY>=0&&!e.target.closest('#fly,#rail'))closeFly()});
+addEventListener('resize',()=>{if(FLY>=0)closeFly()});
+let DONE=new Set();try{DONE=new Set(JSON.parse(localStorage.getItem('k8s-done')||'[]'))}catch(e){}
+const OPEN_MODS={},LAST_LES={};
+const getOpenMods=()=>OPEN_MODS[COURSE.id]||(OPEN_MODS[COURSE.id]=new Set());
+/* Knowledge checks (js/quiz.js): ids in active course's QUIZ_ORDER*, module = number-1; done (score >= 80%) is stored in the same set as lessons, as 'kc-<id>'. */
+const QIDS=()=>CQIDS(),QK=id=>QuizCore.doneKey(id),QMOD=id=>QuizCore.moduleOf(id),kcName=id=>id==='final'?U_('finalTitle'):U_('kcTitle').replace('{n}',QMOD(id)+1);
+const totalN=()=>L.length+QIDS().length,doneN=()=>L.filter(l=>DONE.has(l.id)).length+QIDS().filter(id=>DONE.has(QK(id))).length;
+function markDone(k){if(DONE.has(k))return;DONE.add(k);try{localStorage.setItem('k8s-done',JSON.stringify([...DONE]))}catch(e){}buildSide()}
+let QCUR=null; // id of the knowledge check on screen (VIEW==='quiz'), else null
+const KCI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H16M14.5 15.5H16"/></svg>';
+const kcBtn=(id,role)=>{const on=QCUR===id,dn=DONE.has(QK(id));return`<button type="button" ${role?'role="menuitem" ':''}class="kcb ${on?'on':''} ${dn?'done':''}" data-q="${id}" ${on?'aria-current="page"':''}>${dn?DOCK:KCI}<span>${esc(kcName(id))}</span></button>`};
+const FOLD=c=>`<svg class="fold" viewBox="0 0 20 16"><path d="M1.5 3.2c0-.9.7-1.7 1.7-1.7h4.4l1.8 2h7.4c.9 0 1.7.7 1.7 1.7v8c0 .9-.8 1.7-1.7 1.7H3.2c-1 0-1.7-.8-1.7-1.7Z" fill="${c}" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+const DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 2h8l4 4v16H6Z"/><path d="M14 2v4h4"/></svg>',DOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
+const buildSide=()=>{const li0=VIEW==='learn'&&cur?cur[0]:-1,mods=CMODS(),openMods=getOpenMods(),cnt=mi=>{const ls=L.filter(l=>l.mod===mi),qs=QIDS().filter(id=>QMOD(id)===mi);return[ls.filter(l=>DONE.has(l.id)).length+qs.filter(id=>DONE.has(QK(id))).length,ls.length+qs.length]};
+ if(li0>=0)openMods.add(L[li0].mod);else if(QCUR&&QMOD(QCUR)>=0)openMods.add(QMOD(QCUR));
+ side.innerHTML=`<div class="th">${FOLD('var(--ink)')}${U_((COURSE&&COURSE.titleKey)||'course')}<span>${L.length} ${U_('lessons')}</span></div>`+mods.map((m,mi)=>{const[d,t]=cnt(mi);return`<details data-m="${mi}" ${openMods.has(mi)?'open':''}><summary><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>${FOLD(FOLDC[mi%FOLDC.length])}0${mi+1}. ${esc(m)}<span>${d}/${t}</span></summary><div class="lsl">${L.map((l,li)=>l.mod===mi?`<button class="les ${li===li0?'on':''} ${DONE.has(l.id)?'done':''}" type="button" data-i="${li}" ${li===li0?'aria-current="page"':''}>${DONE.has(l.id)?DOCK:DOC}<span>${esc(l.title)}</span></button>`:'').join('')}${QIDS().filter(id=>QMOD(id)===mi).map(id=>kcBtn(id)).join('')}</div></details>`}).join('')+
+ (QIDS().includes('final')?`<div class="finq">${kcBtn('final')}</div>`:'')+
+ `<div class="card progc"><div class="ph">${U_('progress')}<span>${doneN()} / ${totalN()}</span></div><div class="pbar"><i style="width:${doneN()/totalN()*100}%"></i></div><ul>${mods.map((m,mi)=>{const[d,t]=cnt(mi);return`<li><b style="--p:${t?d/t*100:0}%"></b><em class="pl">${esc(m)}</em><span>${d}/${t}</span></li>`}).join('')}${QIDS().includes('final')?`<li><b style="--p:${DONE.has(QK('final'))?100:0}%"></b><em class="pl">${esc(U_('finalTitle'))}</em><span>${DONE.has(QK('final'))?1:0}/1</span></li>`:''}</ul></div>`+`<div class="sidecred">${document.querySelector('.bar .credit').outerHTML}</div>`;
+ side.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{const m=+d.dataset.m;d.open?openMods.add(m):openMods.delete(m)}));buildRail(mods,cnt,li0)};
+/* ---------- Collapsed menu: icon column + per-module submenu ---------- */
+const FOLDC=['#7fb0ea','#8cc97a','#f0a868','#e58a7f','#ab95e2','#e3c25a','#5bc0be'];
+let FLY=-1;
+function buildRail(mods,cnt,li0){
+ const r=$('#rail');if(!r)return;const curMod=li0>=0?L[li0].mod:QCUR?QMOD(QCUR):-1,R=2*Math.PI*15,pd=doneN()/totalN();
+ r.setAttribute('aria-label',U_('sideShow'));
+ r.innerHTML=`<button type="button" class="rb top" id="railOpen" data-tip="${esc(U_('sideShow'))} ( [ )" aria-label="${esc(U_('sideShow'))}" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 5 5-5 5M13 7l5 5-5 5"/></svg></button><hr>`+
+  mods.map((m,mi)=>{const[d,t]=cnt(mi),tip=`0${mi+1}. ${m} · ${d}/${t}`;return`<button type="button" class="rb${mi===curMod?' cur':''}${mi===FLY?' open':''}" data-m="${mi}" data-tip="${esc(tip)}" aria-label="${esc(tip)}" aria-haspopup="true" aria-expanded="${mi===FLY}">${FOLD(FOLDC[mi%FOLDC.length])}<small>0${mi+1}</small>${t&&d===t?'<i class="ok" aria-hidden="true">✓</i>':d?`<i aria-hidden="true">${d}/${t}</i>`:''}</button>`}).join('')+
+  (QIDS().includes('final')?`<button type="button" class="rb${QCUR==='final'?' cur':''}" data-q="final" data-tip="${esc(kcName('final'))}" aria-label="${esc(kcName('final'))}">${DONE.has(QK('final'))?'<i class="ok" aria-hidden="true">✓</i>':''}${KCI}</button>`:'')+
+  `<hr><div class="ring" data-tip="${esc(U_('railProg').replace('{d}',doneN()).replace('{t}',totalN()))}" tabindex="0" role="img" aria-label="${esc(U_('railProg').replace('{d}',doneN()).replace('{t}',totalN()))}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="var(--green3)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(pd*R).toFixed(1)} ${R.toFixed(1)}" transform="rotate(-90 18 18)"/></svg><b>${doneN()}/${totalN()}</b></div>`;
+ if(FLY>=0){$('#fly').setAttribute('data-instant','');openFly(FLY,false)}
+ sideLabels();
+}
+function openFly(mi,focus=true){
+ const f=$('#fly'),b=$(`#rail .rb[data-m="${mi}"]`);if(!f||!b)return;FLY=mi;
+ const li0=VIEW==='learn'&&cur?cur[0]:-1,ls=L.map((l,li)=>[l,li]).filter(([l])=>l.mod===mi),qs=QIDS().filter(id=>QMOD(id)===mi),d=ls.filter(([l])=>DONE.has(l.id)).length+qs.filter(id=>DONE.has(QK(id))).length;
+ f.innerHTML=`<div class="fh">${FOLD(FOLDC[mi%FOLDC.length])}<b>0${mi+1}. ${esc(CMODS()[mi])}</b><span>${d}/${ls.length+qs.length}</span></div><div class="fl" role="menu">`+
+  ls.map(([l,li])=>`<button type="button" role="menuitem" class="les ${li===li0?'on':''} ${DONE.has(l.id)?'done':''}" data-i="${li}" ${li===li0?'aria-current="page"':''}>${DONE.has(l.id)?DOCK:DOC}<span>${esc(l.title)}</span></button>`).join('')+qs.map(id=>kcBtn(id,1)).join('')+
+  `</div><div class="ff"><span>${esc(U_('flyEsc'))}</span><button type="button" class="lk" data-full="${mi}">${esc(U_('flyAll'))}</button></div>`;
+ f.hidden=false;
+ document.querySelectorAll('#rail .rb[data-m]').forEach(x=>{const on=+x.dataset.m===mi;x.classList.toggle('open',on);x.setAttribute('aria-expanded',String(on))});
+ const r=b.getBoundingClientRect(),h=f.offsetHeight;f.style.left=`${Math.round(r.right+12)}px`;f.style.top=`${Math.round(Math.max(72,Math.min(r.top-10,innerHeight-h-12)))}px`;
+ f.style.setProperty('--ay',`${Math.round(r.top+r.height/2-parseFloat(f.style.top))}px`);
+ if(focus)(f.querySelector('.les.on,.kcb.on')||f.querySelector('.les,.kcb'))?.focus({preventScroll:true});
+}
+function closeFly(back){const f=$('#fly');if(!f||f.hidden)return;f.hidden=true;const mi=FLY;FLY=-1;document.querySelectorAll('#rail .rb[data-m]').forEach(x=>{x.classList.remove('open');x.setAttribute('aria-expanded','false')});if(back)$(`#rail .rb[data-m="${mi}"]`)?.focus({preventScroll:true})}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const SV_SPARK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
+const SV_GOOD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>';
+const SV_WARN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>';
+const MI={u:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .5 3.5 2.5 3.5 6"/>',r:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',c:'<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',e:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',s:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>',p:'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/><path d="M3 7l9 5 9-5M12 12v10"/>',t:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',v:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',o:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'};
+const micon=l=>{l=l.toLowerCase();const k=l.includes('user')?'u':l.includes('req')?'r':l.includes('cpu')?'c':l.includes('error')||l.includes('down')?'e':l.includes('node')||l.includes('server')?'s':l.includes('pod')||l.includes('contain')||l.includes('endpoint')||l.includes('ready')||l.includes('desired')?'p':l.includes('version')||l.includes('ip')?'v':l.includes('avail')?'t':'o';return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MI[k]}</svg>`};
+function parse(){const m=/^#([a-z][a-z0-9]*)-(\d+)$/.exec(location.hash);let li=0,si=0;if(m){const k=L.findIndex(l=>l.id===m[1]);if(k>=0){li=k;si=Math.min(Math.max(+m[2]-1,0),L[k].steps.length-1)}}return[li,si]}
+let PEND=null; // position requested by go() before hashchange arrives (fast key presses)
+const go=(li,si)=>{PEND=[li,si];const h=`${L[li].id}-${si+1}`;LAST_LES[COURSE.id]=h;if(COURSE.id==='essentials')window._lastLesson=h;location.hash=h};
+let VIEW='learn';
+/* Header tabs are data: add or enable an entry and it appears (v = view id, k = text key, s = optional short text key used
+   on phones, i = its own icon, go = what a click does, enabled:false = prepared but not shown yet).
+   Below 1280 px only the icons show (the name stays as aria-label and tooltip); on phones the names sit under the icons. */
+const TI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const TABS=[
+ {v:'learn',k:'tabLearn',i:TI('<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2ZM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8Z"/>'),go:()=>{location.hash=LAST_LES.essentials||`${(window.LESSON_ORDER||[])[0]||'whatisaws'}-1`}},
+ {v:'cloud',k:'tabCloud',s:'tabCloudS',i:TI('<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5 4.5 4.5 0 0 1 17.5 18Z"/>'),go:()=>{location.hash=LAST_LES.solutions||'cloud'}},
+ {v:'mock',k:'tabMock',i:TI('<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 13l2 2 4-4"/>'),go:()=>{location.hash='mock'}},
+ {v:'certs',k:'tabCert',s:'tabCertS',i:TI('<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/>'),go:()=>{location.hash='certs'}}];
+function buildTabs(){$('#tabs').innerHTML=TABS.filter(t=>t.enabled!==false).map(t=>`<button type="button" data-v="${t.v}"${t.s?' class="has-s"':''}>${t.i}<span class="tf"></span>${t.s?'<span class="ts"></span>':''}</button>`).join('')}
+function setView(v){if(v!=='learn')closeFly();if(v!=='quiz'&&window.QUIZ)QUIZ.close();if(v!=='mock'&&window.EXAM)EXAM.close();if(v!=='certs'&&window.CERTS)CERTS.close();VIEW=v;document.body.classList.toggle('vquiz',v==='quiz'||v==='mock'||v==='certs');document.body.classList.toggle('vpage',v==='mock'||v==='certs');$('#qzv').hidden=v!=='quiz';$('#exv').hidden=v!=='mock';$('#ctv').hidden=v!=='certs';if(v!=='quiz')QCUR=null;const activeTab=v==='learn'||v==='quiz'?COURSE.tab:v;document.querySelectorAll('#tabs button').forEach(b=>{const t=TABS.find(x=>x.v===b.dataset.v),n=U_(t.k);b.querySelector('.tf').textContent=n;if(t.s)b.querySelector('.ts').textContent=U_(t.s);b.setAttribute('aria-label',n);b.title=n;b.setAttribute('aria-current',b.dataset.v===activeTab?'page':'false')})}
+function openMock(){PEND=null;cur=null;if(window.COURSES&&setCourse(window.COURSES.essentials))closeFly();setView('mock');buildSide();$('#prog').textContent=U_('exTitle');document.title=`${U_('exTitle')} · ${U_('courseEss')}`;applyUI();window.scrollTo({top:0});EXAM.open()}
+function openCerts(){PEND=null;cur=null;if(window.COURSES&&setCourse(window.COURSES.essentials))closeFly();setView('certs');buildSide();$('#prog').textContent=U_('cpTitle');document.title=`${U_('cpTitle')} · ${U_('courseEss')}`;applyUI();window.scrollTo({top:0});CERTS.open()}
+function openQuiz(id){PEND=null;cur=null;setView('quiz');QCUR=id;buildSide();$('#prog').textContent=kcName(id);document.title=`${kcName(id)} · ${U_(COURSE.titleKey||'courseEss')}`;applyUI();window.scrollTo({top:0});QUIZ.open(id)}
+function show(){PEND=null;const hv=location.hash.slice(1),qm=/^quiz\/([a-z][a-z0-9]*)$/.exec(hv);if(qm){const qc=courseForQuiz(qm[1]);if(qc){if(setCourse(qc))closeFly();openQuiz(qm[1]);return}}if(hv==='mock'){openMock();return}if(hv==='certs'){openCerts();return}if(hv==='cloud'&&window.COURSES&&window.COURSES.solutions){if(setCourse(window.COURSES.solutions))closeFly();cur=null;const target=LAST_LES.solutions||`${CLESSONS()[0]||'sdrequirements'}-1`;history.replaceState(null,'','#'+target)}else{const lm=/^([a-z][a-z0-9]*)-(\d+)$/.exec(hv);if(lm){const lc=courseForLesson(lm[1]);if(lc&&setCourse(lc)){closeFly();cur=null}}}setView('learn');$('#svw')._u=0;const[li,si]=parse(),les=L[li],st=les.steps[si],fresh=!cur||cur[0]!==li;cur=[li,si];LAST_LES[COURSE.id]=`${les.id}-${si+1}`;if(COURSE.id==='essentials'&&/^[a-z][a-z0-9]*-\d+$/.test(location.hash.slice(1)))window._lastLesson=LAST_LES[COURSE.id];
+ if(si===les.steps.length-1&&!DONE.has(les.id)){DONE.add(les.id);try{localStorage.setItem('k8s-done',JSON.stringify([...DONE]))}catch(e){}}buildSide();
+ $('#prog').textContent=`${U_('lesson')} ${li+1} ${U_('of')} ${L.length}`;
+ const inMod=L.filter(l=>l.mod===les.mod),pos=inMod.indexOf(les)+1;
+ $('#crumb').innerHTML=`0${les.mod+1}. ${esc(CMODS()[les.mod])} <span style="margin:0 6px">/</span> <b>${U_('lesson')} ${pos} ${U_('of')} ${inMod.length}</b>`;
+ $('#title').textContent=les.title;$('#lede').textContent=les.lede;
+ $('#chips').innerHTML=`<span class="chip a">◷ ${les.min} min</span><span class="chip b">▮ ${les.lvl}</span><span class="chip c">☰ ${les.steps.length} ${U_('steps')}</span>`;
+ $('#mets').innerHTML=les.ml.map((lb,i)=>{let v=st.m[i]||'—',t='';if(v[0]==='!'){t='bad';v=v.slice(1)}else if(v[0]==='+'){t='ok';v=v.slice(1)}return`<div class="met ${t}"><small>${micon(lb)}${esc(lb)}</small><b>${esc(v)}</b></div>`}).join('');
+ $('#trkn').textContent=`${U_('step')} ${si+1} ${U_('of')} ${les.steps.length}`;
+ const dots=$('#dots');dots.innerHTML=les.steps.map((s,i)=>`<div class="dot ${i===si?'on':i<si?'past':''}"><button type="button" data-s="${i}" aria-label="${U_('step')} ${i+1}: ${esc(s.n)}">${i+1}</button><em>${esc(s.n)}</em></div>`).join('');
+ requestAnimationFrame(()=>dots.classList.toggle('tight',dots.clientWidth/les.steps.length<62));
+ $('#step').innerHTML=`<div class="sh"><span>${U_('step').toUpperCase()} ${si+1} / ${les.steps.length}</span><span class="kind ${st.k}">${TX().kinds[st.k]}</span></div><h2>${esc(st.h)}</h2>${st.p.map(p=>`<p>${esc(p)}</p>`).join('')}`+
+  (st.tbl?`<div class="tbl"><table><thead><tr>${st.tbl.h.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${st.tbl.r.map(r=>`<tr>${r.map((c,ci)=>ci?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>${st.tbl.note?`<p class="note">${esc(st.tbl.note)}</p>`:''}</div>`:'')+
+  (st.key?`<div class="call">${SV_SPARK}<div><small>${U_('key')}</small>${esc(st.key)}</div></div>`:'')+
+  (st.good?`<div class="call good">${SV_GOOD}<div><small>${U_('good')}</small>${esc(st.good)}</div></div>`:'')+
+  (st.warn?`<div class="call warn">${SV_WARN}<div><small>${U_('warn')}</small>${esc(st.warn)}</div></div>`:'')+
+  (st.chg?`<div class="chg"><small>${U_('changed')}</small><ul>${st.chg.map(([s,t])=>`<li><i class="${s==='+'?'p':s==='-'?'m':'t'}">${s==='~'?'↝':s}</i>${esc(t)}</li>`).join('')}</ul></div>`:'')+
+  (st.cmd?`<div class="cmd"><code>${esc(st.cmd)}</code><button type="button" id="copy">${U_('copy')}</button></div>`:'');
+ requestAnimationFrame(fitDia);
+ $('#cap').innerHTML=st.c?`<small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4M4 4h12l-2 4 2 4H4"/></svg>${U_('inDiagram')}</small>${esc(st.c)}`:'';$('#learn').innerHTML=les.goals.map(([g,at])=>`<li class="${si+1>=at?'ok':''}"><i>${si+1>=at?'✓':''}</i>${esc(g)}</li>`).join('');
+ const last=si===les.steps.length-1,end=last&&li===L.length-1,fq=QIDS()[QIDS().length-1],toQ=end&&fq&&!DONE.has(QK(fq)),nl=toQ?`${U_('next')}: ${kcName(fq)}`:end?U_('end'):last?`${U_('nextLesson')}: ${L[li+1].title}`:`${U_('next')}: ${les.steps[si+1].n}`;
+ ['#prev','#prev2'].forEach(q=>$(q).disabled=li===0&&si===0);['#next','#next2'].forEach(q=>$(q).disabled=end&&!toQ);
+ $('#nextL').textContent=nl;$('#nextL2').textContent=nl;
+ document.title=`${les.title} · ${U_(COURSE.titleKey||'courseEss')}`;applyUI();
+ // flipping through: step requested < 350 ms after the previous one → draw it finished, no entrance or camera
+ const tNow=performance.now(),quick=tNow-(window._lastPaint||-1e9)<350;window._lastPaint=tNow;
+ paint(st.s(),fresh,quick);
+ }
+function step(d){const[li,si]=PEND||cur;let a=li,b=si+d;if(b>=L[a].steps.length){if(a<L.length-1){a++;b=0}else{const q=QIDS(),f=q[q.length-1];if(f&&!DONE.has(QK(f)))location.hash='quiz/'+f;return}}if(b<0){if(a>0){a--;b=L[a].steps.length-1}else return}go(a,b)}
+const drawer=o=>{side.classList.toggle('open',o);$('#scrim').classList.toggle('open',o)};
+const replay=()=>{const[li,si]=cur;paint(L[li].steps[si].s(),true)};
+const togglePause=()=>{paused=!paused;paused?sv.pauseAnimations():sv.unpauseAnimations();$('#pauseI').setAttribute('d',paused?'M7 4l13 8-13 8z':'M9 5v14M15 5v14');applyUI()};
+side.addEventListener('click',e=>{const kq=e.target.closest('.kcb');if(kq){location.hash='quiz/'+kq.dataset.q;drawer(false);return}const b=e.target.closest('.les');if(b){go(+b.dataset.i,0);drawer(false)}});
+$('#menu').addEventListener('click',()=>{if(WIDE()){toggleSide();return}drawer(!side.classList.contains('open'))});
+$('#scrim').addEventListener('click',()=>drawer(false));
+$('#dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(cur[0],+b.dataset.s)});
+['#prev','#prev2'].forEach(q=>$(q).addEventListener('click',()=>step(-1)));['#next','#next2'].forEach(q=>$(q).addEventListener('click',()=>step(1)));
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(VIEW!=='learn')return;if(e.key==='['&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&matchMedia('(min-width:1280px)').matches){e.preventDefault();toggleSide();return}if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key==='Escape')drawer(false);else if(e.key==='r'||e.key==='R')replay();else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();togglePause()}});
+$('#step').addEventListener('click',e=>{if(e.target.id!=='copy')return;const t=$('#step code').textContent;try{navigator.clipboard.writeText(t).then(()=>{e.target.textContent=U_('copied')},()=>{e.target.textContent=U_('copyFail')})}catch(err){e.target.textContent=U_('copyFail')}});
+$('#replay').addEventListener('click',replay);$('#pause').addEventListener('click',togglePause);
+$('#svw').addEventListener('pointerdown',()=>{$('#svw')._u=1});$('#full').addEventListener('click',()=>{const d=$('#dia');try{(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen())?.catch?.(()=>{})}catch(err){}});
+const ro=new ResizeObserver(()=>{if(lastScene)setVB(camFor(lastScene.sc));const d=$('#dots');if(cur&&d)d.classList.toggle('tight',d.clientWidth/L[cur[0]].steps.length<62)});ro.observe(sv);
+function applyUI(){document.documentElement.lang=LANG==='km'?'km':'en';document.querySelectorAll('[data-t]').forEach(n=>{n.textContent=U_(n.dataset.t)});document.querySelectorAll('[data-ta]').forEach(n=>{n.setAttribute('aria-label',U_(n.dataset.ta));n.title=U_(n.dataset.ta)});document.querySelectorAll('[data-tp]').forEach(n=>{n.placeholder=U_(n.dataset.tp)});
+ $('#pauseL').textContent=U_(paused?'resume':'pause');$('#pause').setAttribute('aria-label',U_(paused?'resume':'pause'));$('#langB b').textContent=LANG.toUpperCase();
+ document.querySelectorAll('#langM button').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===LANG));if(typeof motionUI==='function')motionUI()}
+function setLang(l){if(l===LANG)return;try{localStorage.setItem('k8s-lang',l)}catch(e){}window.K8S_loadLang(l,()=>{if(!window.TXT[l]||!window.TXT[l].les)return;LANG=l;buildL();cur=null;show()})}
+buildTabs();
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button'),t=b&&TABS.find(x=>x.v===b.dataset.v);if(t)t.go()});
+$('#langB').addEventListener('click',e=>{e.stopPropagation();const m=$('#langM');m.toggleAttribute('data-instant',e.detail===0);m.hidden=!m.hidden});
+$('#langM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setLang(b.dataset.l);$('#langM').hidden=true}});
+document.addEventListener('click',()=>{$('#langM').hidden=true});
+const q=$('#q'),sres=$('#sres');
+function search(){const t=q.value.trim().toLowerCase();if(!t){sres.hidden=true;return}const out=[];
+ L.forEach((l,li)=>{if(l.title.toLowerCase().includes(t))out.push([li,0,l.title,CMODS()[l.mod]]);l.steps.forEach((st,si)=>{if(out.length>=10)return;const hay=[st.h,st.n,...st.p,st.key||'',st.good||'',st.warn||''].join(' ').toLowerCase();if(hay.includes(t))out.push([li,si,st.h,l.title+' · '+U_('step')+' '+(si+1)])})});
+ sres.innerHTML=out.length?out.slice(0,10).map(([li,si,a,b])=>`<button type="button" data-li="${li}" data-si="${si}">${esc(a)}<small>${esc(b)}</small></button>`).join(''):`<p>${U_('noResults')}</p>`;sres.hidden=false}
+q.addEventListener('input',search);q.addEventListener('focus',search);
+sres.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();go(+b.dataset.li,+b.dataset.si);q.value='';sres.hidden=true;q.blur()}});
+q.addEventListener('blur',()=>setTimeout(()=>{sres.hidden=true},150));
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';sres.hidden=true;q.blur()}if(e.key==='Enter'){const b=sres.querySelector('button');if(b){go(+b.dataset.li,+b.dataset.si);q.value='';sres.hidden=true;q.blur()}}e.stopPropagation()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();q.focus()}},true);
+const MOON='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',SUN='M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z';
+const isDark=()=>{const t=document.documentElement.dataset.k8s;if(t)return t==='dark';const m=getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);if(!m)return false;const[r,g,b]=m.map(Number);return (r*.299+g*.587+b*.114)<128};
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>syncTheme());new MutationObserver(()=>syncTheme()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','style','class']});
+const syncTheme=()=>{$('#themeI').setAttribute('d',isDark()?SUN:MOON);$('#theme').dataset.ta=isDark()?'themeLight':'themeDark';applyUI()};
+try{const t=localStorage.getItem('k8s-theme');if(t)document.documentElement.dataset.k8s=t}catch(e){}
+$('#theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.k8s=t;try{localStorage.setItem('k8s-theme',t)}catch(e){}syncTheme()});
+window.__dbg={L:()=>L,S,tl,course:()=>COURSE.id};window.__audit=()=>{if(!lastScene)return[];const{sc,by}=lastScene,out=[],bl=sc.e.filter(e=>e.t==='block');
+ const hex=e=>{const[x,y]=P(e.x,e.y),a=e.s*UX,b=e.s*UY,Y=y-(e.z||0),H=e.h;return[[x,Y-b-H],[x+a,Y-H],[x+a,Y],[x,Y+b],[x-a,Y],[x-a,Y-H]]};
+ const inside=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>p[1])!==(yj>p[1]))&&(p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi))c=!c}return c};
+ [...(sc.l||[]).map(x=>[x[0],x[1]]),...(sc.f||[]).map(x=>[x[0],x[1]])].forEach(([p0,q0])=>{if(!by[p0]||!by[q0])return;const[p,q,dr]=route(p0,q0,by,sc),m=dr.match(/M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)/).slice(1).map(Number),L=Math.hypot(m[2]-m[0],m[3]-m[1]);
+  const hits=[];const sl=sc.e.filter(e=>e.t==='slab');bl.forEach(e=>{if(e.id===p||e.id===q)return;if(by[p].t==='slab'&&hostOf(e,sl)===by[p])return;if(by[q].t==='slab'&&hostOf(e,sl)===by[q])return;const poly=hex(e);for(let t=.08;t<.93;t+=.06){if(inside([m[0]+(m[2]-m[0])*t,m[1]+(m[3]-m[1])*t],poly)){hits.push(e.id);break}}});
+  if(L<38||hits.length)out.push(p+'→'+q+(L<38?' short:'+Math.round(L):'')+(hits.length?' through:'+hits.join(','):''))});return out};
+addEventListener('hashchange',show);
+show();syncTheme();
+
+/* ---------- Diagram fits the window height + step text in fullscreen (28/11/2026) ---------- */
+// On short windows (e.g. a 1280×700 laptop) the diagram shrinks so the whole lesson (title, diagram and
+// legend) fits without scrolling. Below 1001 px the layout is already stacked and scrolls normally.
+function fitDia(){const sv=$('#sv');if(!sv)return;if(document.fullscreenElement||VIEW!=='learn'||innerWidth<=1000){sv.style.maxHeight='';return}
+ const st=$('.stage'),foot=$('.dfoot'),top=sv.getBoundingClientRect().top+scrollY,pad=parseFloat(getComputedStyle(st).paddingBottom)||16;
+ const avail=Math.floor(innerHeight-top-foot.offsetHeight-pad-18);sv.style.maxHeight=Math.max(250,Math.min(avail,innerHeight*.7))+'px'}
+let fitQ=0;const fitSoon=()=>{cancelAnimationFrame(fitQ);fitQ=requestAnimationFrame(fitDia)};
+addEventListener('resize',fitSoon);if(window.ResizeObserver){const h=$('.head');if(h)new ResizeObserver(fitSoon).observe(h)}
+// Fullscreen: the step card (text, Back/Next) moves to a panel beside the diagram and returns on exit.
+// The card is moved, not copied: render, buttons and keyboard keep working with no extra code.
+function fsLabel(){const d=$('#dia'),t=$('#fsTog');if(!t)return;const off=d.classList.contains('fsno');t.setAttribute('aria-expanded',String(!off));t.querySelector('span').textContent=U_(off?'fsShow':'fsHide');t.title=U_(off?'fsShow':'fsHide')+' (T)'}
+// Each moved element leaves a marker in place and returns to it.
+const FSMOVE=['.step'];
+document.addEventListener('fullscreenchange',()=>{const d=$('#dia'),side=$('#fsside');if(!d||!side)return;
+ if(document.fullscreenElement===d){FSMOVE.forEach(q=>{const el=$(q);if(!el||el.parentNode===side)return;const mk=document.createComment('fs:'+q);el.before(mk);el._fsmk=mk;side.appendChild(el)});fsLabel()}
+ else{FSMOVE.forEach(q=>{const el=$(q);if(el&&el._fsmk){el._fsmk.replaceWith(el);el._fsmk=null}});d.classList.remove('fsno')}fitSoon()});
+$('#fsTog').addEventListener('click',()=>{$('#dia').classList.toggle('fsno');fsLabel()});
+document.addEventListener('keydown',e=>{if((e.key==='t'||e.key==='T')&&document.fullscreenElement===$('#dia')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();$('#fsTog').click()}});
+
+// Rail tooltips: after the first one appears (350 ms), the next ones appear instantly while the mouse
+// moves along the rail; after leaving it for 300 ms, it waits again.
+(()=>{const r=$('#rail');if(!r)return;let wt=0,ct=0;
+ r.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!e.target.closest('[data-tip]'))return;clearTimeout(ct);if(!r.classList.contains('warm')){clearTimeout(wt);wt=setTimeout(()=>r.classList.add('warm'),350)}});
+ r.addEventListener('pointerleave',()=>{clearTimeout(wt);clearTimeout(ct);ct=setTimeout(()=>r.classList.remove('warm'),300)})})();
+
+// "Animate" button: only shown to users with reduced motion set in their system; the choice is saved in the browser.
+function motionUI(){const b=$('#motionB');if(!b)return;b.hidden=!RMQ.matches;const on=MOTION_ON();b.setAttribute('aria-pressed',String(on));b.querySelector('span').textContent=U_(on?'motionOff':'motionOn');b.title=U_('motionTip')}
+$('#motionB').addEventListener('click',()=>{const on=!MOTION_ON();try{localStorage.setItem('k8s-motion',on?'on':'off')}catch(e){}document.documentElement.classList.toggle('motion-on',on);motionUI();replay()});
+RMQ.addEventListener&&RMQ.addEventListener('change',()=>{motionUI();if(VIEW==='learn')replay()});
