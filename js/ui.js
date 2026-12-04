@@ -132,6 +132,7 @@ function applyUI(){document.documentElement.lang=LANG==='km'?'km':'en';document.
  document.querySelectorAll('#langM button').forEach(b=>b.setAttribute('aria-checked',b.dataset.l===LANG));if(typeof motionUI==='function')motionUI()}
 function setLang(l){if(l===LANG)return;try{localStorage.setItem('k8s-lang',l)}catch(e){}window.K8S_loadLang(l,()=>{if(!window.TXT[l]||!window.TXT[l].les)return;LANG=l;buildL();cur=null;show()})}
 buildTabs();
+$('#logoLink').addEventListener('click',e=>{e.preventDefault();TABS[0].go()});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button'),t=b&&TABS.find(x=>x.v===b.dataset.v);if(t)t.go()});
 $('#langB').addEventListener('click',e=>{e.stopPropagation();const m=$('#langM');m.toggleAttribute('data-instant',e.detail===0);m.hidden=!m.hidden});
 $('#langM').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setLang(b.dataset.l);$('#langM').hidden=true}});

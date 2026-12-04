@@ -162,3 +162,18 @@ for (const lang of ['en', 'km']) {
     });
   });
 }
+
+// The logo and title in the header take the learner back to the Learn tab (from any page).
+for (const lang of ['en', 'km']) {
+  test(`${lang} › header logo returns to Learn from Mock exam and from the other course`, async ({ page }) => {
+    const bad = await boot(page, lang, 'mock');
+    await expect(page.locator('body')).toHaveClass(/vpage/);
+    await page.locator('#logoLink').click();
+    await expect(page).toHaveURL(/#whatisaws-1$/);
+    await expect(page.locator('body')).not.toHaveClass(/vpage/);
+    await go(page, 'sdrequirements-1');
+    await page.locator('#logoLink').click();
+    await expect(page).toHaveURL(/#whatisaws-1$/);
+    expect(bad).toEqual([]);
+  });
+}
